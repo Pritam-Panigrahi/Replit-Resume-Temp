@@ -1,0 +1,704 @@
+# SkillLink – AI Resume & Job Connector for Blue-Collar Workers
+## Enhanced Project Specification Document
+
+---
+
+## 🎯 Project Vision
+
+Build a Flask-based AI-powered web application that empowers blue-collar workers (plumbers, electricians, mechanics, carpenters, welders, etc.) to create professional, ATS-friendly resumes and connect with employment opportunities through intelligent matching.
+
+### Core Objectives
+- **Accessibility First**: Voice-enabled, multilingual (English/Hindi), works on low-end devices
+- **AI-Powered Guidance**: Conversational interface that understands informal descriptions
+- **Smart Matching**: Connect workers with relevant opportunities based on skills and location
+- **Zero Barrier**: No prior tech experience required
+
+---
+
+## 👥 User Personas
+
+### 1. Individual Worker
+**Profile**: 25-45 years old, 2-15 years experience, limited formal education
+**Needs**: 
+- Simple resume creation without technical jargon
+- Voice input support (may have low literacy)
+- Job recommendations in their locality
+- Mobile-first experience
+
+### 2. Organization/Employer
+**Profile**: SMEs, contractors, facility management companies
+**Needs**:
+- Quick job posting interface
+- Pre-screened candidate pool
+- Skill-based filtering
+- Contact information access
+
+---
+
+## 🏗️ Enhanced System Architecture
+
+### Application Flow
+```
+Worker Journey:
+1. Landing Page → 2. Voice/Text Input → 3. AI Conversation 
+→ 4. Resume Preview → 5. Edit/Confirm → 6. Job Recommendations 
+→ 7. Apply/Download
+
+Employer Journey:
+1. Register/Login → 2. Post Job → 3. View Matched Candidates 
+→ 4. Contact Workers → 5. Manage Postings
+```
+
+---
+
+## 📁 Enhanced Folder Structure
+
+```
+skilllink/
+│
+├── app.py                          # Main Flask application
+├── config.py                       # Configuration management
+├── requirements.txt                # Python dependencies
+├── secrets.toml                    # API keys (gitignored)
+├── .env.example                    # Environment template
+├── database.db                     # SQLite database
+├── README.md                       # Setup instructions
+│
+├── templates/
+│   ├── base.html                   # Base template with navbar
+│   ├── index.html                  # Landing page
+│   ├── worker/
+│   │   ├── register.html           # Worker registration
+│   │   ├── chat.html               # AI conversation interface
+│   │   ├── resume_preview.html     # Review before saving
+│   │   ├── resume_result.html      # Final resume display
+│   │   ├── edit_resume.html        # Manual editing interface
+│   │   └── jobs.html               # Job listings for worker
+│   ├── employer/
+│   │   ├── register.html           # Employer registration
+│   │   ├── dashboard.html          # Employer dashboard
+│   │   ├── post_job.html           # Job posting form
+│   │   ├── matches.html            # Matched candidates
+│   │   └── manage_jobs.html        # Edit/delete postings
+│   └── components/
+│       ├── navbar.html             # Navigation component
+│       └── footer.html             # Footer component
+│
+├── static/
+│   ├── css/
+│   │   ├── style.css               # Main stylesheet
+│   │   ├── resume.css              # Resume-specific styles
+│   │   └── mobile.css              # Mobile optimizations
+│   ├── js/
+│   │   ├── script.js               # Main JavaScript
+│   │   ├── voice.js                # Voice recognition logic
+│   │   ├── chat.js                 # Chat interface handling
+│   │   └── validation.js           # Form validation
+│   ├── images/
+│   │   ├── logo.png
+│   │   └── icons/
+│   └── resumes/                    # Generated resume files
+│
+├── utils/
+│   ├── __init__.py
+│   ├── ai_assistant.py             # Gemini API wrapper
+│   ├── resume_generator.py         # Resume creation logic
+│   ├── skill_extractor.py          # Extract skills from text
+│   ├── job_matcher.py              # Matching algorithm
+│   ├── pdf_generator.py            # PDF export functionality
+│   └── validators.py               # Input validation
+│
+├── models/
+│   ├── __init__.py
+│   ├── database.py                 # Database initialization
+│   ├── user.py                     # User model
+│   ├── organization.py             # Organization model
+│   └── job.py                      # Job posting model
+│
+└── tests/
+    ├── test_ai.py
+    ├── test_matching.py
+    └── test_routes.py
+```
+
+---
+
+## 🗄️ Enhanced Database Schema
+
+### Users Table
+```sql
+CREATE TABLE users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    phone TEXT UNIQUE NOT NULL,
+    email TEXT,
+    trade TEXT NOT NULL,
+    experience_years INTEGER,
+    skills TEXT NOT NULL,              -- Comma-separated
+    certifications TEXT,               -- Comma-separated
+    location TEXT NOT NULL,
+    city TEXT,
+    state TEXT,
+    preferred_language TEXT DEFAULT 'en',
+    resume_text TEXT,
+    profile_completed BOOLEAN DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+### Organizations Table
+```sql
+CREATE TABLE organizations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    org_name TEXT NOT NULL,
+    contact_person TEXT NOT NULL,
+    phone TEXT UNIQUE NOT NULL,
+    email TEXT NOT NULL,
+    location TEXT NOT NULL,
+    city TEXT,
+    state TEXT,
+    verified BOOLEAN DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+### Jobs Table
+```sql
+CREATE TABLE jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    org_id INTEGER NOT NULL,
+    job_title TEXT NOT NULL,
+    trade TEXT NOT NULL,
+    job_description TEXT NOT NULL,
+    skills_required TEXT NOT NULL,     -- Comma-separated
+    experience_required INTEGER,
+    salary_range TEXT,
+    location TEXT NOT NULL,
+    city TEXT,
+    state TEXT,
+    is_active BOOLEAN DEFAULT 1,
+    posted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (org_id) REFERENCES organizations(id)
+);
+```
+
+### Applications Table (New)
+```sql
+CREATE TABLE applications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    job_id INTEGER NOT NULL,
+    status TEXT DEFAULT 'pending',     -- pending, viewed, contacted, rejected
+    applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (job_id) REFERENCES jobs(id),
+    UNIQUE(user_id, job_id)
+);
+```
+
+---
+
+## 🤖 Enhanced AI Integration (Gemini)
+
+### 1. Conversational Resume Builder
+
+```python
+class ResumeAssistant:
+    def __init__(self):
+        self.model = genai.GenerativeModel('gemini-pro')
+        self.conversation_history = []
+    
+    def ask_next_question(self, user_response=None):
+        """
+        Multi-turn conversation to extract resume information
+        """
+        prompt = f"""
+        You are helping a blue-collar worker create their resume. 
+        Previous conversation: {self.conversation_history}
+        User's last response: {user_response}
+        
+        Based on what we know so far, ask the NEXT relevant question to complete their profile.
+        Questions should be simple and in conversational tone.
+        Focus on: name, trade, years of experience, key skills, certifications, work history, location.
+        
+        If all information is collected, respond with: "COMPLETE"
+        Otherwise, ask one clear question.
+        """
+        
+    def extract_structured_data(self, conversation):
+        """
+        Extract structured resume data from conversation
+        """
+        prompt = f"""
+        From this conversation, extract structured resume information:
+        {conversation}
+        
+        Return JSON with these fields:
+        {{
+            "name": "",
+            "trade": "",
+            "experience_years": 0,
+            "skills": [],
+            "certifications": [],
+            "work_history": [],
+            "location": "",
+            "phone": "",
+            "summary": ""
+        }}
+        """
+```
+
+### 2. Skill Extraction & Enhancement
+
+```python
+def enhance_skills(raw_skills, trade):
+    """
+    Use Gemini to expand and standardize skills
+    """
+    prompt = f"""
+    A {trade} mentioned these skills: {raw_skills}
+    
+    1. Standardize the skill names (e.g., "fixing pipes" → "Plumbing Repairs")
+    2. Add related skills they likely have
+    3. Categorize as: Technical Skills, Soft Skills, Tools & Equipment
+    4. Return as JSON
+    
+    Be specific to {trade} industry standards.
+    """
+```
+
+### 3. Smart Job Matching
+
+```python
+def ai_job_matching(user_profile, available_jobs):
+    """
+    Use Gemini for intelligent matching beyond keyword overlap
+    """
+    prompt = f"""
+    User Profile:
+    - Trade: {user_profile['trade']}
+    - Experience: {user_profile['experience_years']} years
+    - Skills: {user_profile['skills']}
+    - Location: {user_profile['location']}
+    
+    Available Jobs:
+    {json.dumps(available_jobs, indent=2)}
+    
+    Rank these jobs for this candidate (1-10 scale) considering:
+    1. Skill match
+    2. Experience level fit
+    3. Location proximity
+    4. Career growth potential
+    
+    Return JSON: [{"job_id": 1, "score": 8.5, "reason": "..."}]
+    """
+```
+
+### 4. Resume Generation with ATS Optimization
+
+```python
+def generate_ats_resume(user_data):
+    """
+    Generate ATS-friendly resume text
+    """
+    prompt = f"""
+    Create a professional, ATS-optimized resume for:
+    
+    Name: {user_data['name']}
+    Trade: {user_data['trade']}
+    Experience: {user_data['experience_years']} years
+    Skills: {user_data['skills']}
+    Certifications: {user_data['certifications']}
+    Work History: {user_data['work_history']}
+    
+    Requirements:
+    1. Use standard section headers (SUMMARY, EXPERIENCE, SKILLS, CERTIFICATIONS)
+    2. Include action verbs and quantifiable achievements
+    3. Format for ATS scanning (no tables, simple formatting)
+    4. Highlight safety certifications and compliance knowledge
+    5. Keep professional yet accessible language
+    6. Maximum 1 page
+    
+    Return formatted text with clear sections.
+    """
+```
+
+### 5. Multilingual Support
+
+```python
+def translate_content(text, target_language):
+    """
+    Translate UI text or resume content
+    """
+    prompt = f"""
+    Translate the following text to {target_language}:
+    
+    {text}
+    
+    Maintain professional tone suitable for job applications.
+    Return only the translated text.
+    """
+```
+
+---
+
+## 🔗 Enhanced Flask Routes
+
+### Worker Routes
+
+| Route | Method | Description | Authentication |
+|-------|--------|-------------|----------------|
+| `/` | GET | Landing page with role selection | None |
+| `/worker/register` | GET/POST | Worker registration form | None |
+| `/worker/chat` | GET/POST | AI conversation interface | Session |
+| `/worker/resume/preview` | GET | Preview generated resume | Session |
+| `/worker/resume/edit` | GET/POST | Manual resume editing | Session |
+| `/worker/resume/save` | POST | Save final resume | Session |
+| `/worker/resume/download/<id>` | GET | Download PDF | Session |
+| `/worker/jobs` | GET | View job listings | Session |
+| `/worker/jobs/recommended` | GET | AI-matched jobs | Session |
+| `/worker/apply/<job_id>` | POST | Apply to job | Session |
+| `/worker/applications` | GET | View application status | Session |
+| `/worker/profile` | GET | View/edit profile | Session |
+
+### Employer Routes
+
+| Route | Method | Description | Authentication |
+|-------|--------|-------------|----------------|
+| `/employer/register` | GET/POST | Employer registration | None |
+| `/employer/login` | GET/POST | Employer login | None |
+| `/employer/dashboard` | GET | Main dashboard | Session |
+| `/employer/jobs/post` | GET/POST | Create job posting | Session |
+| `/employer/jobs/manage` | GET | View/edit/delete jobs | Session |
+| `/employer/jobs/<id>/edit` | GET/POST | Edit specific job | Session |
+| `/employer/jobs/<id>/delete` | POST | Delete job posting | Session |
+| `/employer/candidates/<job_id>` | GET | View matched candidates | Session |
+| `/employer/candidate/<user_id>` | GET | View candidate profile | Session |
+
+### API Routes (Optional for Future)
+
+| Route | Method | Description |
+|-------|--------|-------------|
+| `/api/skills/extract` | POST | Extract skills from text |
+| `/api/jobs/match` | POST | Get job matches for user |
+| `/api/translate` | POST | Translate text |
+
+---
+
+## 🎤 Enhanced Voice Input Implementation
+
+### voice.js
+```javascript
+class VoiceRecognition {
+    constructor(language = 'en-IN') {
+        this.recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        this.recognition.continuous = false;
+        this.recognition.interimResults = true;
+        this.recognition.lang = language;
+        this.isRecording = false;
+    }
+    
+    start(callback) {
+        this.recognition.start();
+        this.isRecording = true;
+        
+        this.recognition.onresult = (event) => {
+            const transcript = Array.from(event.results)
+                .map(result => result[0].transcript)
+                .join('');
+            callback(transcript, event.results[0].isFinal);
+        };
+        
+        this.recognition.onerror = (event) => {
+            console.error('Speech recognition error:', event.error);
+            this.isRecording = false;
+        };
+        
+        this.recognition.onend = () => {
+            this.isRecording = false;
+        };
+    }
+    
+    stop() {
+        this.recognition.stop();
+        this.isRecording = false;
+    }
+    
+    switchLanguage(language) {
+        this.recognition.lang = language;
+    }
+}
+
+// Language selection
+const languageOptions = {
+    english: 'en-IN',
+    hindi: 'hi-IN',
+    tamil: 'ta-IN',
+    telugu: 'te-IN'
+};
+```
+
+---
+
+## 🎨 UI/UX Enhancements
+
+### Responsive Design Breakpoints
+- Mobile: 320px - 767px (primary focus)
+- Tablet: 768px - 1023px
+- Desktop: 1024px+
+
+### Accessibility Features
+1. **High contrast mode** for better visibility
+2. **Large touch targets** (minimum 48x48px)
+3. **Voice feedback** for actions
+4. **Simplified navigation** with breadcrumbs
+5. **Error messages in plain language**
+
+### Key UI Components
+
+#### 1. Voice Input Button
+```html
+<button id="voiceBtn" class="voice-btn" onclick="toggleVoiceInput()">
+    <i class="mic-icon"></i>
+    <span class="status">Tap to Speak</span>
+</button>
+```
+
+#### 2. Progress Indicator
+```html
+<div class="progress-bar">
+    <div class="step completed">Basic Info</div>
+    <div class="step active">Experience</div>
+    <div class="step">Skills</div>
+    <div class="step">Review</div>
+</div>
+```
+
+#### 3. Chat Interface
+```html
+<div class="chat-container">
+    <div class="messages" id="chatMessages">
+        <!-- AI and user messages -->
+    </div>
+    <div class="input-area">
+        <textarea id="userInput" placeholder="Type or speak..."></textarea>
+        <button class="voice-btn">🎤</button>
+        <button class="send-btn">Send</button>
+    </div>
+</div>
+```
+
+---
+
+## 🔒 Security & Validation
+
+### Input Validation
+```python
+class Validators:
+    @staticmethod
+    def validate_phone(phone):
+        """Indian phone number validation"""
+        pattern = r'^[6-9]\d{9}$'
+        return re.match(pattern, phone) is not None
+    
+    @staticmethod
+    def validate_email(email):
+        pattern = r'^[\w\.-]+@[\w\.-]+\.\w+$'
+        return re.match(pattern, email) is not None
+    
+    @staticmethod
+    def sanitize_input(text):
+        """Prevent XSS and SQL injection"""
+        return bleach.clean(text, strip=True)
+```
+
+### Session Management
+```python
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
+app.config['SESSION_COOKIE_SECURE'] = True  # HTTPS only
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
+```
+
+---
+
+## 📊 Analytics & Tracking (Optional)
+
+Track key metrics:
+- Resume completion rate
+- Job application rate
+- Average time to complete resume
+- Most common trades
+- Popular job locations
+- Match success rate
+
+---
+
+## 🚀 Deployment Guide
+
+### Environment Variables
+```bash
+GEMINI_API_KEY=your_api_key_here
+SECRET_KEY=your_secret_key_here
+DATABASE_URL=sqlite:///database.db
+FLASK_ENV=production
+```
+
+### Render Deployment
+```yaml
+# render.yaml
+services:
+  - type: web
+    name: skilllink
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+```
+
+### Hugging Face Spaces
+```python
+# app.py modification for HF Spaces
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=7860)
+```
+
+---
+
+## 📦 Dependencies (requirements.txt)
+
+```
+Flask==3.0.0
+google-generativeai==0.3.2
+python-docx==1.1.0
+pdfkit==1.0.0
+Pillow==10.1.0
+SQLAlchemy==2.0.23
+bleach==6.1.0
+gunicorn==21.2.0
+python-dotenv==1.0.0
+```
+
+---
+
+## 🧪 Testing Checklist
+
+### Functional Tests
+- [ ] User registration flow
+- [ ] Voice input in multiple languages
+- [ ] Resume generation with various inputs
+- [ ] Job matching accuracy
+- [ ] PDF download functionality
+- [ ] Employer job posting
+- [ ] Application submission
+
+### UI/UX Tests
+- [ ] Mobile responsiveness (320px width)
+- [ ] Voice button feedback
+- [ ] Loading states
+- [ ] Error message clarity
+- [ ] Language switching
+- [ ] Offline behavior
+
+### Performance Tests
+- [ ] Page load time < 3s
+- [ ] AI response time < 5s
+- [ ] PDF generation time < 2s
+- [ ] Concurrent users handling
+
+---
+
+## 🎯 Success Metrics
+
+1. **Worker Adoption**: 100+ resumes created in first month
+2. **Completion Rate**: >70% of users finish their resume
+3. **Job Matches**: Average 5+ relevant jobs per user
+4. **Application Rate**: >30% of users apply to at least one job
+5. **Employer Satisfaction**: >80% find qualified candidates
+
+---
+
+## 🔮 Future Enhancements
+
+### Phase 2
+- WhatsApp bot integration
+- Skill verification via tests
+- Video resume support
+- Interview preparation tips
+- Salary negotiation assistant
+
+### Phase 3
+- Mobile app (Flutter/React Native)
+- Blockchain-verified certificates
+- Freelance project marketplace
+- Community forums
+- Training course recommendations
+
+---
+
+## 📝 Development Guidelines
+
+1. **Code Quality**: Follow PEP 8 for Python, use ESLint for JavaScript
+2. **Comments**: Document all AI prompts and complex logic
+3. **Error Handling**: Graceful failures with user-friendly messages
+4. **Git Workflow**: Feature branches, PR reviews
+5. **Testing**: Unit tests for critical functions
+
+---
+
+## 🎬 Demo Script for Hackathon
+
+**Opening (30 sec)**
+- "85% of India's workforce is in blue-collar jobs, but they struggle to create professional resumes"
+
+**Problem (30 sec)**
+- Show worker trying to use traditional resume builders
+- Confusion, complexity, language barriers
+
+**Solution (2 min)**
+- Live demo: Voice input in Hindi
+- AI conversation building resume naturally
+- Instant job matches
+- Download professional PDF
+
+**Impact (30 sec)**
+- "Empowering 300 million workers to showcase their skills"
+- Social impact + business model
+
+**Call to Action**
+- "Try it now at skilllink.app"
+
+---
+
+## 📧 Support & Documentation
+
+- **User Guide**: Simple illustrated steps
+- **Employer Onboarding**: Video walkthrough
+- **FAQ**: Common questions answered
+- **Support Email**: support@skilllink.app
+- **Feedback Form**: In-app feedback collection
+
+---
+
+## ✅ Deliverables Checklist
+
+- [ ] Complete Flask application with all routes
+- [ ] Responsive HTML templates (Bootstrap 5)
+- [ ] AI integration with conversation flow
+- [ ] SQLite database with sample data
+- [ ] Voice input functionality
+- [ ] PDF generation
+- [ ] Job matching algorithm
+- [ ] Deployment scripts
+- [ ] README with setup instructions
+- [ ] Demo video/screenshots
+- [ ] Presentation slides
+
+---
+
+**This enhanced specification provides a complete blueprint for building SkillLink. The application balances simplicity for users with powerful AI capabilities, ensuring accessibility while delivering professional results.**

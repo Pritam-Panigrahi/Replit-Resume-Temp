@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Worker Registration - SkillLink{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-body p-4">
+                    <h2 class="text-center mb-4">Worker Registration</h2>
+                    <p class="text-muted text-center mb-4">Let's get you started with your professional resume</p>
+                    
+                    <form method="POST" action="{{ url_for('worker_register') }}">
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="name" name="name" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" required 
+                                   placeholder="Enter your phone number">
+                            <small class="text-muted">This will be used to identify your account</small>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="trade" class="form-label">Your Trade/Occupation</label>
+                            <select class="form-select" id="trade" name="trade" required>
+                                <option value="">Select your trade</option>
+                                {% for trade in trades %}
+                                <option value="{{ trade }}">{{ trade }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="location" class="form-label">Location</label>
+                            <input type="text" class="form-control" id="location" name="location" required
+                                   placeholder="City, State">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="language" class="form-label">Preferred Language</label>
+                            <select class="form-select" id="language" name="language">
+                                <option value="en">English</option>
+                                <option value="hi">हिंदी (Hindi)</option>
+                            </select>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100">Continue to Resume Builder</button>
+                    </form>
+                    
+                    <div class="text-center mt-3">
+                        <small class="text-muted">Already have an account? Just enter your phone number to continue</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

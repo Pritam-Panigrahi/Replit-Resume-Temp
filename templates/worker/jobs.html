@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Find Jobs - SkillLink{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h2 class="mb-4">Recommended Jobs for You</h2>
+    <p class="text-muted mb-4">Jobs are ranked by AI based on your skills and experience</p>
+    
+    {% if job_matches %}
+    <div class="row">
+        {% for match in job_matches %}
+        <div class="col-md-6 mb-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title">{{ match.job.job_title }}</h5>
+                        <span class="badge bg-primary">{{ match.score }}/10 Match</span>
+                    </div>
+                    <p class="text-muted mb-2">
+                        <strong>{{ match.job.organization.org_name }}</strong>
+                    </p>
+                    <p class="mb-2">📍 {{ match.job.location }}</p>
+                    <p class="mb-2">💼 {{ match.job.trade }}</p>
+                    {% if match.job.salary_range %}
+                    <p class="mb-2">💰 {{ match.job.salary_range }}</p>
+                    {% endif %}
+                    <p class="mb-3">{{ match.job.job_description[:200] }}{% if match.job.job_description|length > 200 %}...{% endif %}</p>
+                    
+                    <div class="mb-2">
+                        <strong>Required Skills:</strong>
+                        <div class="mt-1">
+                            {% for skill in match.job.skills_required.split(',')[:5] %}
+                            <span class="badge bg-secondary me-1">{{ skill.strip() }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    {% if match.job.experience_required %}
+                    <p class="mb-3"><strong>Experience:</strong> {{ match.job.experience_required }}+ years</p>
+                    {% endif %}
+                    
+                    {% if match.applied %}
+                    <button class="btn btn-success" disabled>Applied ✓</button>
+                    {% else %}
+                    <form method="POST" action="{{ url_for('worker_apply', job_id=match.job.id) }}" class="d-inline">
+                        <button type="submit" class="btn btn-primary">Apply Now</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <h5>No jobs available at the moment</h5>
+        <p>Check back later for new opportunities!</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Candidate Matches - SkillLink{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h2 class="mb-4">Candidates for: {{ job.job_title }}</h2>
+    <p class="text-muted mb-4">Candidates ranked by AI match score</p>
+    
+    {% if candidates %}
+    <div class="row">
+        {% for candidate in candidates %}
+        <div class="col-md-6 mb-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="card-title">{{ candidate.user.name }}</h5>
+                        <span class="badge bg-primary">{{ candidate.score }}/10 Match</span>
+                    </div>
+                    
+                    <div class="mb-2">
+                        <strong>Trade:</strong> {{ candidate.user.trade }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Experience:</strong> {{ candidate.user.experience_years }} years
+                    </div>
+                    <div class="mb-2">
+                        <strong>Location:</strong> {{ candidate.user.location }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <strong>Skills:</strong>
+                        <div class="mt-1">
+                            {% for skill in candidate.user.skills.split(',')[:5] %}
+                            <span class="badge bg-secondary me-1">{{ skill.strip() }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    {% if candidate.user.certifications %}
+                    <div class="mb-3">
+                        <strong>Certifications:</strong>
+                        <p class="mb-0 text-muted small">{{ candidate.user.certifications }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <strong>Contact:</strong>
+                        <p class="mb-0">📞 {{ candidate.user.phone }}</p>
+                        {% if candidate.user.email %}
+                        <p class="mb-0">✉️ {{ candidate.user.email }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-2">
+                        <strong>Application Status:</strong>
+                        <span class="badge bg-{{ 'success' if candidate.application.status == 'contacted' else 'warning' }}">
+                            {{ candidate.application.status|capitalize }}
+                        </span>
+                    </div>
+                    
+                    <small class="text-muted">Applied on {{ candidate.application.applied_at.strftime('%b %d, %Y') }}</small>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <h5>No applications yet</h5>
+        <p>Candidates who apply for this job will appear here.</p>
+    </div>
+    {% endif %}
+    
+    <div class="mt-4">
+        <a href="{{ url_for('employer_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

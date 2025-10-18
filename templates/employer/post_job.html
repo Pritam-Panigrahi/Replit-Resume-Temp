@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Post a Job - SkillLink{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h2 class="mb-4">Post a New Job</h2>
+            
+            <div class="card shadow">
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('employer_post_job') }}">
+                        <div class="mb-3">
+                            <label for="job_title" class="form-label">Job Title</label>
+                            <input type="text" class="form-control" id="job_title" name="job_title" required
+                                   placeholder="e.g., Senior Electrician">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="trade" class="form-label">Trade Category</label>
+                            <select class="form-select" id="trade" name="trade" required>
+                                <option value="">Select trade</option>
+                                {% for trade in trades %}
+                                <option value="{{ trade }}">{{ trade }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="job_description" class="form-label">Job Description</label>
+                            <textarea class="form-control" id="job_description" name="job_description" rows="5" required
+                                      placeholder="Describe the job responsibilities, requirements, and any other relevant details"></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="skills_required" class="form-label">Required Skills (comma-separated)</label>
+                            <textarea class="form-control" id="skills_required" name="skills_required" rows="3" required
+                                      placeholder="e.g., Electrical wiring, Circuit installation, Safety compliance"></textarea>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="experience_required" class="form-label">Experience Required (years)</label>
+                                <input type="number" class="form-control" id="experience_required" name="experience_required" 
+                                       min="0" value="0">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="salary_range" class="form-label">Salary Range</label>
+                                <input type="text" class="form-control" id="salary_range" name="salary_range"
+                                       placeholder="e.g., ₹25,000 - ₹35,000/month">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="location" class="form-label">Job Location</label>
+                            <input type="text" class="form-control" id="location" name="location" required
+                                   placeholder="Full address">
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="city" class="form-label">City</label>
+                                <input type="text" class="form-control" id="city" name="city" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="state" class="form-label">State</label>
+                                <input type="text" class="form-control" id="state" name="state" required>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Post Job</button>
+                            <a href="{{ url_for('employer_dashboard') }}" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

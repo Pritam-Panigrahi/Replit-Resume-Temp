@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}My Applications - SkillLink{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h2 class="mb-4">My Job Applications</h2>
+    
+    {% if applications %}
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>Job Title</th>
+                    <th>Company</th>
+                    <th>Location</th>
+                    <th>Applied Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in applications %}
+                <tr>
+                    <td><strong>{{ app.job.job_title }}</strong></td>
+                    <td>{{ app.job.organization.org_name }}</td>
+                    <td>{{ app.job.location }}</td>
+                    <td>{{ app.applied_at.strftime('%b %d, %Y') }}</td>
+                    <td>
+                        {% if app.status == 'pending' %}
+                        <span class="badge bg-warning">Pending</span>
+                        {% elif app.status == 'viewed' %}
+                        <span class="badge bg-info">Viewed</span>
+                        {% elif app.status == 'contacted' %}
+                        <span class="badge bg-success">Contacted</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ app.status|capitalize }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <h5>No applications yet</h5>
+        <p>Start applying to jobs to see them here!</p>
+        <a href="{{ url_for('worker_jobs') }}" class="btn btn-primary">Browse Jobs</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
